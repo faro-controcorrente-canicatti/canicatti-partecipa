@@ -478,6 +478,7 @@ a.cp-torna-home:focus-visible{outline:4px solid #ffc800;outline-offset:-4px}
     .cp-perdite-riepilogo li { background: #f4f3ef; color: #202226; }
     @media (max-width: 600px) { .cp-perdite-dettagli { padding: 14px; } }
   </style>
+  <link rel="stylesheet" href="cp-idrico.css">
 </head>
 <body>
 <header class="page-header">
@@ -529,6 +530,17 @@ a.cp-torna-home:focus-visible{outline:4px solid #ffc800;outline-offset:-4px}
 </a>
 </header>
   <main class="wrap">
+    <p id="cp-idrico-accesso" hidden><a href="#cp-idrico">Vai all’Osservatorio Idrico Canicattì</a></p>
+    <div id="cp-idrico-modalita" class="info-card" hidden>
+      <label for="cp-idrico-modo">Visualizzazione della mappa</label>
+      <select id="cp-idrico-modo">
+        <option value="perdite">Perdite idriche</option>
+        <option value="distribuzione">Distribuzione idrica</option>
+        <option value="insieme">Situazione idrica complessiva</option>
+      </select>
+      <p id="cp-idrico-legenda" role="status" hidden></p>
+    </div>
+    <div id="cp-idrico-mappa-autonoma" class="cp-perdite-mappa" role="region" aria-label="Mappa della distribuzione idrica" hidden></div>
     <p class="intro" id="cp-perdite-pagina-stato" role="status">Caricamento della mappa…</p>
     <section id="cp-perdite-home" data-pagina aria-labelledby="cp-perdite-titolo" hidden>
   <div class="intro">
@@ -551,6 +563,80 @@ a.cp-torna-home:focus-visible{outline:4px solid #ffc800;outline-offset:-4px}
     <p>Seleziona un puntino per vedere le date, la foto e i documenti disponibili.</p>
   </div>
 </section>
+    <section id="cp-idrico" class="cp-idrico" aria-labelledby="cp-idrico-titolo" hidden>
+    <div class="idrico-testata">
+      <img src="logo-canicatti-partecipa.png.PNG" alt="Canicattì Partecipa" width="72" height="72">
+      <h2 id="cp-idrico-titolo">Osservatorio Idrico Canicattì</h2>
+      <p>Turni di distribuzione, giorni di attesa e monitoraggio del servizio idrico della città.</p>
+      <p>Canicattì Partecipa è una piattaforma civica indipendente da AICA.</p>
+      <p><a href="https://www.aicaonline.it/turni-idrici-2/">Consulta la programmazione ufficiale AICA</a></p>
+    </div>
+    <p id="idrico-aggiornamento" role="status">Caricamento dei dati…</p>
+    <div id="idrico-contenuto" hidden>
+      <section aria-labelledby="idrico-situazione">
+        <h2 id="idrico-situazione">Situazione per zona</h2>
+        <p>Gli indicatori di attesa si basano sui turni programmati. Le soglie cromatiche sono criteri informativi della piattaforma civica.</p>
+        <ul id="idrico-indicatori" class="idrico-indicatori"></ul>
+        <p id="idrico-sintesi"></p>
+        <label for="idrico-ricerca">Cerca via, quartiere o zona</label>
+        <input id="idrico-ricerca" type="search" maxlength="160" placeholder="Digita il nome della via">
+        <p id="idrico-esito" role="status"></p>
+        <div id="idrico-zone" class="idrico-zone"></div>
+        <details><summary>Classifica per ultima erogazione confermata</summary><ol id="idrico-conferme"></ol></details>
+      </section>
+      <section aria-labelledby="idrico-agenda">
+        <h2 id="idrico-agenda">Agenda dei turni</h2>
+        <div id="idrico-agenda-gruppi" class="idrico-zone"></div>
+      </section>
+      <section aria-labelledby="idrico-storico">
+        <h2 id="idrico-storico">Storico e report</h2>
+        <form id="idrico-filtri" class="idrico-filtri">
+          <label>Periodo
+            <select id="idrico-periodo">
+              <option value="7">Ultimi 7 giorni</option>
+              <option value="30">Ultimi 30 giorni</option>
+              <option value="90">Ultimi 90 giorni</option>
+              <option value="anno">Anno corrente</option>
+              <option value="personalizzato">Intervallo personalizzato</option>
+            </select>
+          </label>
+          <label>Dal <input id="idrico-da" type="date" required></label>
+          <label>Al <input id="idrico-a" type="date" required></label>
+          <label>Serbatoio <select id="idrico-serbatoio"><option value="">Tutti</option></select></label>
+          <label>Zona <select id="idrico-zona"><option value="">Tutte</option></select></label>
+          <button type="submit">Aggiorna il report</button>
+        </form>
+        <p id="idrico-report-stato" role="status"></p>
+        <div class="idrico-azioni">
+          <button id="idrico-csv" type="button" disabled>Scarica CSV</button>
+          <button id="idrico-stampa" type="button" disabled>Stampa o salva PDF</button>
+        </div>
+        <div id="idrico-report"></div>
+      </section>
+      <section aria-labelledby="idrico-segnala" id="idrico-segnalazioni">
+        <h2 id="idrico-segnala">Segnala come è arrivata l’acqua</h2>
+        <p>La segnalazione descrive quanto hai osservato. Evita nomi, recapiti e indirizzi privati. <a href="privacy.html#privacy-osservatorio">Come trattiamo le segnalazioni</a>.</p>
+        <form id="idrico-form" class="idrico-filtri">
+          <label>Zona <select name="zone_id" required><option value="">Scegli una zona</option></select></label>
+          <label>Data <input name="date" type="date" required></label>
+          <label>Orario indicativo <input name="time" type="time"></label>
+          <label>Esito
+            <select name="kind" required>
+              <option value="regular">Acqua arrivata regolarmente</option>
+              <option value="missing">Acqua non arrivata</option>
+              <option value="low_pressure">Pressione insufficiente</option>
+              <option value="late">Arrivata in ritardo</option>
+              <option value="ended_early">Interrotta in anticipo</option>
+            </select>
+          </label>
+          <label class="idrico-largo">Informazioni aggiuntive <textarea name="note" rows="3" maxlength="500"></textarea></label>
+          <div hidden><label>Sito web <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <button type="submit">Invia la segnalazione</button>
+        </form>
+        <p id="idrico-invio" role="status"></p>
+      </section>
+    </div>
+    </section>
   </main>
 <footer>
 
@@ -604,7 +690,8 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
 "sb_publishable_5usTyC1lIfP6ykIY456Glw_iJdy6NvP";
   </script>
-  <script defer src="cp-perdite.js?v=20261123-scheda"></script>
+  <script defer src="cp-idrico.js"></script>
+  <script defer src="cp-perdite.js?v=20261212-idrico"></script>
   <script defer src="cp-accessibilita.js"></script>
 </body>
 </html>
