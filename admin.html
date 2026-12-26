@@ -946,6 +946,7 @@ body.cp-stampa-segnalazione #cpSchedaStampa{display:block;max-width:850px;margin
   </button>
 
   <button id="mComunicazioni" onclick="mostraSezione('comunicazioni')">📢 Comunicazioni importanti</button>
+  <button id="mIdrico" data-cp-owner type="button" onclick="mostraSezione('idrico'); cpIdricoAdmin.apri()">Osservatorio Idrico</button>
   <button id="mPerdite" data-cp-owner type="button" onclick="mostraSezione('perdite'); cpPerditeAdmin.apri()">Perdite idriche</button>
   <button id="mStatoSito" onclick="mostraSezione('statoSito')">⚙️ Stato del sito</button>
 
@@ -1242,6 +1243,107 @@ body.cp-stampa-segnalazione #cpSchedaStampa{display:block;max-width:850px;margin
     </form>
   </div>
   <div id="cp-perdite-admin-elenco"></div>
+</section>
+
+<section id="sezioneIdrico" class="hidden cp-area" data-cp-owner aria-labelledby="cp-ia-titolo">
+  <div class="section-title"><h2 id="cp-ia-titolo">Osservatorio Idrico</h2></div>
+  <div class="card">
+    <p id="cp-ia-stato" role="status" aria-live="polite"></p>
+    <div id="cp-ia-comandi" class="actions">
+      <button id="cp-ia-ricarica" type="button">Ricarica dati</button>
+      <button id="cp-ia-sync" type="button" disabled>Sincronizza con AICA</button>
+      <a href="https://www.aicaonline.it/turni-idrici-2/#turni-canicatti" target="_blank" rel="noopener noreferrer">Apri i turni AICA</a>
+    </div>
+    <p id="cp-ia-aggiornamento"></p>
+  </div>
+  <div id="cp-ia-contenuto" hidden>
+    <div class="card">
+      <h3>Impostazioni</h3>
+      <form id="cp-ia-config">
+        <fieldset>
+          <label class="cp-check"><input id="cp-ia-pubblica" type="checkbox"> Mostra i turni idrici sul sito</label>
+          <label class="cp-check"><input id="cp-ia-abilitata" type="checkbox"> Attiva le sincronizzazioni pianificate</label>
+          <p class="file-help">La pianificazione server controlla la fonte ogni due ore quando è configurata.</p>
+          <div class="cp-grid">
+            <div><label for="cp-ia-verde">Verde fino a (giorni)</label><input id="cp-ia-verde" type="number" min="0" max="362" required></div>
+            <div><label for="cp-ia-giallo">Giallo fino a (giorni)</label><input id="cp-ia-giallo" type="number" min="1" max="363" required></div>
+            <div><label for="cp-ia-arancio">Arancione fino a (giorni)</label><input id="cp-ia-arancio" type="number" min="2" max="364" required></div>
+            <div><label for="cp-ia-rosso">Rosso fino a (giorni)</label><input id="cp-ia-rosso" type="number" min="3" max="365" required></div>
+          </div>
+          <p class="file-help">Le soglie devono crescere in quest’ordine. Le attese oltre l’ultima soglia si mostrano in bordeaux.</p>
+          <h4>Avvisi amministrativi</h4>
+          <div class="cp-grid">
+            <div><label for="cp-ia-avviso-giorni">Giorni di attesa per generare un avviso</label><input id="cp-ia-avviso-giorni" type="number" min="1" max="365" required></div>
+            <div><label for="cp-ia-avviso-segnalazioni">Segnalazioni di mancato arrivo per generare un avviso</label><input id="cp-ia-avviso-segnalazioni" type="number" min="2" max="1000" required></div>
+          </div>
+          <label class="cp-check"><input id="cp-ia-avviso-email" type="checkbox"> Invia gli avvisi anche per email</label>
+          <p class="file-help">L’invio richiede un destinatario e il servizio email configurati sul server.</p>
+          <h4>Periodo del foglio AICA</h4>
+          <p id="cp-ia-periodo"></p>
+          <label for="cp-ia-ancora">Data verificata della prima colonna del foglio AICA</label>
+          <input id="cp-ia-ancora" type="date" disabled>
+          <p id="cp-ia-data-foglio" class="file-help"></p>
+          <p class="file-help">Inserisci una data completa solo se il periodo pubblicato da AICA è stato verificato.</p>
+          <button type="submit" class="salva">Salva impostazioni</button>
+        </fieldset>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Zone e cartografia</h3>
+      <label for="cp-ia-zona">Zona</label>
+      <select id="cp-ia-zona"></select>
+      <div id="cp-ia-zona-dettagli"></div>
+      <form id="cp-ia-geo" hidden>
+        <fieldset>
+          <h4>Punto rappresentativo e associazioni locali</h4>
+          <p class="file-help">Verifica il punto con una fonte cartografica. Sulla mappa pubblica il punto indica una posizione rappresentativa.</p>
+          <div class="cp-grid">
+            <div><label for="cp-ia-lat">Latitudine</label><input id="cp-ia-lat" type="number" min="37.20" max="37.55" step="any"></div>
+            <div><label for="cp-ia-lng">Longitudine</label><input id="cp-ia-lng" type="number" min="13.65" max="14.06" step="any"></div>
+          </div>
+          <button type="button" id="cp-ia-apri-mappa">Verifica il punto sulla mappa</button>
+          <div id="cp-ia-mappa" class="cp-perdite-mappa" role="region" aria-label="Mappa per il punto rappresentativo" hidden></div>
+          <p id="cp-ia-mappa-stato" role="status"></p>
+          <label for="cp-ia-vie">Associazioni locali tra vie e zona</label>
+          <textarea id="cp-ia-vie" maxlength="10000" rows="4" aria-describedby="cp-ia-guida-vie"></textarea>
+          <p id="cp-ia-guida-vie" class="file-help">Indica i tratti e le qualificazioni utili alla ricerca. Lascia vuoto per usare le vie pubblicate da AICA.</p>
+          <label for="cp-ia-fonte-geo">Fonte o motivazione della modifica</label>
+          <input id="cp-ia-fonte-geo" maxlength="400" required>
+          <div class="actions"><button type="submit" class="salva">Salva associazioni</button><button type="button" id="cp-ia-rimuovi-punto">Svuota coordinate</button></div>
+        </fieldset>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Storico e statistiche</h3>
+      <form id="cp-ia-storico">
+        <fieldset>
+          <div class="cp-grid">
+            <div><label for="cp-ia-da">Dal</label><input id="cp-ia-da" type="date"></div>
+            <div><label for="cp-ia-a">Al</label><input id="cp-ia-a" type="date"></div>
+          </div>
+          <div class="actions"><button type="submit">Carica storico</button><button id="cp-ia-csv" type="button" disabled>Scarica CSV</button></div>
+        </fieldset>
+      </form>
+      <p class="file-help">Seleziona una zona nella sezione Cartografia per limitare lo storico e vedere le revisioni di quella zona.</p>
+      <div id="cp-ia-statistiche"></div>
+    </div>
+    <div class="card">
+      <h3>Segnalazioni dei cittadini</h3>
+      <p class="file-help">La verifica amministrativa riguarda la singola segnalazione e si applica al luogo e al momento descritti.</p>
+      <p class="file-help">Ultime 100 segnalazioni ricevute.</p>
+      <div id="cp-ia-segnalazioni"></div>
+    </div>
+    <div class="card">
+      <h3>Sincronizzazioni e avvisi</h3>
+      <p class="file-help">Avvisi e sincronizzazioni recenti.</p>
+      <div id="cp-ia-avvisi"></div>
+      <div id="cp-ia-log"></div>
+    </div>
+    <div class="card">
+      <h3>Registro delle modifiche amministrative</h3>
+      <div id="cp-ia-audit"></div>
+    </div>
+  </div>
 </section>
 
 <section id="sezioneStatoSito" class="hidden cp-area">
@@ -2674,7 +2776,8 @@ function mostraSezione(nome){
     "Statistiche",
     "Comunicazioni",
     "StatoSito",
-    "Perdite"
+    "Perdite",
+    "Idrico"
   ];
 
   sezioni.forEach(s=>{
@@ -6388,6 +6491,7 @@ async function eliminaProposta(){
 
 function logout(){
   if (typeof cpPerditeAdmin !== "undefined") cpPerditeAdmin.reset();
+  if (typeof cpIdricoAdmin !== "undefined") cpIdricoAdmin.reset();
   cpChiudiSchedaStampa();
   cpChiudiAdesione();
   cpNascondiPassword();
@@ -7173,6 +7277,7 @@ cpSessionRestore();
 
 <script defer src="cp-perdite.js?v=20261123-scheda"></script>
 <script defer src="cp-perdite-admin.js?v=20261123-ortofoto"></script>
+<script defer src="cp-idrico-admin.js"></script>
 </body>
 </html>
 

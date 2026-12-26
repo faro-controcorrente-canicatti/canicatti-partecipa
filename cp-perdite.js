@@ -209,6 +209,7 @@ const cpPerdite = (() => {
       const [config] = await richiedi(impostazioni + '?id=eq.1&select=attiva');
       if (!config?.attiva) {
         if (statoPagina) statoPagina.textContent = 'La mappa delle perdite idriche al momento è nascosta.';
+        if (!anteprima) window.cpIdrico?.mappaAutonoma(creaMappa);
         return;
       }
       if (statoPagina) statoPagina.hidden = true;
@@ -227,10 +228,11 @@ const cpPerdite = (() => {
       }
       const mappa = await creaMappa('cp-perdite-mappa', anteprima);
       const coordinate = [];
+      const perdite = window.L.layerGroup().addTo(mappa);
       for (const gruppo of posizioni.values()) {
         const { lat, lng, luogo } = gruppo[0];
         coordinate.push([lat, lng]);
-        const marker = punto(mappa, [lat, lng], gruppo.length > 1 ? luogo + ' (' + gruppo.length + ')' : luogo,
+        const marker = punto(perdite, [lat, lng], gruppo.length > 1 ? luogo + ' (' + gruppo.length + ')' : luogo,
           gruppo.every(riga => riga.riparata_il) ? 'riparata' : '', anteprima);
         if (anteprima) continue;
         marker.bindPopup(() => {
@@ -240,9 +242,11 @@ const cpPerdite = (() => {
         }, { className: 'cp-perdite-popup-mappa', minWidth: 0, maxWidth: 326, maxHeight: Math.min(350, mappa.getContainer().clientHeight - 54), autoPanPadding: [16, 20] });
       }
       if (coordinate.length) mappa.fitBounds(coordinate, { padding: [30, 30], maxZoom: anteprima ? 14 : 16 });
+      if (!anteprima) window.cpIdrico?.integraMappa(mappa, perdite);
     } catch {
       const stato = sezione.hidden ? statoPagina : el('cp-perdite-stato');
       if (stato) stato.textContent = 'Mappa momentaneamente non disponibile.';
+      if (!anteprima && sezione.hidden) window.cpIdrico?.mappaAutonoma(creaMappa);
     }
   }
 

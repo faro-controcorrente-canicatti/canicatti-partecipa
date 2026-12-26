@@ -1,2 +1,5 @@
 [functions.cp-attivita]
 verify_jwt = false
+
+[functions.cp-idrico]
+verify_jwt = false

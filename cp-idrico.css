@@ -1,0 +1,46 @@
+.cp-idrico { max-width: 1080px; margin: auto; padding: 1rem; color: #172729; line-height: 1.55; }
+.cp-idrico [hidden], #cp-idrico-modalita [hidden] { display: none !important; }
+.cp-idrico section { margin-block: 2rem; }
+.cp-idrico a { color: #055f69; text-decoration: underline; }
+.idrico-testata { padding: clamp(1rem, 3vw, 2rem); background: #eaf5f3; color: #142d32; border-radius: 1rem; }
+.idrico-testata nav, .idrico-azioni { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.idrico-testata img { max-width: 72px; object-fit: contain; }
+.idrico-testata h2 { font-size: clamp(1.65rem, 4vw, 2.8rem); margin-block: .4rem; }
+.idrico-indicatori, .idrico-zone { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.idrico-indicatori { list-style: none; padding: 0; }
+.idrico-indicatori li, .idrico-scheda { border: 1px solid #d1e2e0; padding: 1rem; border-radius: .75rem; background: #fff; overflow-wrap: anywhere; }
+.idrico-indicatori strong { display: block; font-size: 1.6rem; }
+.idrico-scheda h3 { margin: 0; }
+.idrico-scheda summary { cursor: pointer; font-weight: 700; }
+.cp-idrico input, .cp-idrico select, .cp-idrico textarea, #cp-idrico-modo {
+  display: block; min-height: 2.75rem; max-width: 100%; padding: .5rem; border: 1px solid #708487; border-radius: .4rem; background: #fff; color: #172729; font: inherit;
+}
+.cp-idrico button { min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid #075c63; border-radius: .4rem; background: #075c63; color: #fff; font: inherit; cursor: pointer; }
+.cp-idrico button:disabled { opacity: .63; cursor: default; }
+.cp-idrico :focus-visible, #cp-idrico-modo:focus-visible { outline: 3px solid #075c63; outline-offset: 3px; }
+.idrico-filtri { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; margin-block: 1rem; }
+.idrico-largo { flex-basis: 100%; }
+.idrico-largo textarea { width: min(100%, 32rem); }
+.idrico-attesa { display: inline-block; padding: .18rem .55rem; border-radius: .4rem; background: var(--idrico-colore, #efefef); color: #141414; font-weight: 700; }
+.idrico-marker span { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid #192829; border-radius: 50%; background: var(--idrico-colore, #efefef); color: #141414; font-weight: 800; }
+.idrico-banda-0 { --idrico-colore: #b9e8ba; }
+.idrico-banda-1 { --idrico-colore: #ffeb8f; }
+.idrico-banda-2 { --idrico-colore: #ffc184; }
+.idrico-banda-3 { --idrico-colore: #ff9a99; }
+.idrico-banda-4 { --idrico-colore: #82244e; }
+.idrico-attesa.idrico-banda-4, .idrico-marker .idrico-banda-4 { color: #fff; }
+#cp-perdite-home .cp-perdite-legenda[hidden] { display: none; }
+.idrico-tabella { overflow: auto; }
+.idrico-tabella table { border-collapse: collapse; width: 100%; }
+.idrico-tabella th, .idrico-tabella td { text-align: left; vertical-align: top; border-bottom: 1px solid #d1e2e0; padding: .45rem .6rem; }
+.idrico-barre { padding-left: 1.4rem; }
+.idrico-barre progress { width: min(14rem, 100%); accent-color: #075c63; }
+@media print {
+  body:has(#cp-idrico) > :not(main), main:has(#cp-idrico) > :not(#cp-idrico) { display: none !important; }
+  main:has(#cp-idrico) { width: auto; max-width: none; margin: 0; padding: 0; }
+  .cp-idrico nav, #idrico-contenuto > section:not(:has(#idrico-report)), .idrico-filtri, .idrico-azioni, .cp-idrico footer { display: none !important; }
+  .cp-idrico { max-width: none; padding: 0; }
+  .idrico-testata { padding: 0; background: #fff; }
+  .idrico-tabella { overflow: visible; }
+  .idrico-tabella tr { break-inside: avoid; }
+}
