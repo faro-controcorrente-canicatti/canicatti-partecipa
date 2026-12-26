@@ -277,7 +277,7 @@ test("Osservatorio Idrico: Edge, acquisizione reale e autorizzazioni PostgreSQL"
     create function cron.unschedule(text) returns boolean language sql as $$
       delete from cron.job where jobname=$1 returning true
     $$;
-    create table net._http_response(id bigint,status_code integer,timed_out boolean);
+    create table net._http_response(id bigint,status_code integer,timed_out boolean,headers jsonb,content text);
     create table net.requests(id bigint generated always as identity, url text, body jsonb, headers jsonb, timeout integer);
     create function net.http_post(url text,body jsonb,headers jsonb,timeout_milliseconds integer)
       returns bigint language sql as $$

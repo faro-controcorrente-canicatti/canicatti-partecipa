@@ -32,7 +32,7 @@ function env(name: string): string {
 }
 
 function readKey(legacy: string, plural: string): string {
-  return Deno.env.get(legacy) ?? (JSON.parse(Deno.env.get(plural) ?? "{}").default as string) ?? env(legacy);
+  return (JSON.parse(Deno.env.get(plural) ?? "{}").default as string) ?? Deno.env.get(legacy) ?? env(legacy);
 }
 
 async function bodyText(message: Request | Response, maximum: number): Promise<string> {
@@ -77,7 +77,8 @@ async function rpc(name: string, args: Record<string, unknown>, authorization?: 
     signal: AbortSignal.timeout(35_000),
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    const failure = await response.json().catch(() => null);
+    console.warn("cp-idrico RPC", name, response.status, failure?.code ?? "unknown");
     if (authorization && [401, 403].includes(response.status)) throw new RequestError(403, "admin_required");
     throw new RequestError(503, "database");
   }
@@ -111,6 +112,18 @@ async function getAica(): Promise<string> {
       if (error instanceof RequestError || error instanceof TypeError && attempt + 1 === attempts) break;
     }
     if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 1_500));
+  }
+  throw new RequestError(503, "source_unavailable");
+}
+
+async function getAicaFromDatabase(runId: string): Promise<string> {
+  const args = { p_run: runId };
+  if (!await rpc("cp_idrico_fonte_avvia", args)) throw new RequestError(503, "source_unavailable");
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const result = await rpc("cp_idrico_fonte_leggi", args) as { html?: string; failed?: boolean } | null;
+    if (typeof result?.html === "string") return result.html;
+    if (result?.failed) break;
   }
   throw new RequestError(503, "source_unavailable");
 }
@@ -190,7 +203,7 @@ async function sync(request: Request, origin: string): Promise<Record<string, un
   const lease = await rpc("cp_idrico_inizia", { p_trigger: cron === null ? "admin" : "cron" }) as SyncLease;
   if (lease.status !== "running") return { status: lease.status };
   try {
-    const html = await getAica();
+    const html = await getAica().catch(() => getAicaFromDatabase(lease.run_id!));
     const result = parseAica(html, {
       today: dayFormat.format(new Date()),
       previous: lease.previous ?? undefined,

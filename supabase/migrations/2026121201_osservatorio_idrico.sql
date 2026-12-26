@@ -348,7 +348,7 @@ begin
     alert_wait_days = coalesce((p_settings->>'alert_wait_days')::integer,s.alert_wait_days),
     alert_missing_count = coalesce((p_settings->>'alert_missing_count')::integer,s.alert_missing_count),
     anchor_date = case when p_settings ? 'anchor_date' then (p_settings->>'anchor_date')::date else s.anchor_date end,
-    anchor_signature = case when p_settings ? 'anchor_signature' then p_settings->>'anchor_signature' else s.anchor_signature end;
+    anchor_signature = case when p_settings ? 'anchor_signature' then p_settings->>'anchor_signature' else s.anchor_signature end where singleton;
   insert into cp_idrico.audit(actor,action,details)
   values(auth.uid(),'settings',jsonb_build_object('old',old_settings,'changes',p_settings));
 end
@@ -419,7 +419,7 @@ begin
   end if;
   perform cp_idrico.expire_report_details();
   insert into cp_idrico.runs(trigger) values (p_trigger) returning id into new_id;
-  update cp_idrico.settings set lease=new_id,lease_until=now()+interval '3 minutes';
+  update cp_idrico.settings set lease=new_id,lease_until=now()+interval '3 minutes' where singleton;
   return jsonb_build_object('status','running','run_id',new_id,
     'previous',case when opts.calendar is null then null else jsonb_build_object(
       'calendar',opts.calendar,'signature',opts.signature,'dateBasis',opts.date_basis,
@@ -435,7 +435,7 @@ begin
   select * into strict opts from cp_idrico.settings for update;
   if opts.lease is distinct from p_run then return; end if;
   update cp_idrico.runs set status='failed', finished=now(), error_code=p_error, detail=p_detail where id=p_run;
-  update cp_idrico.settings set lease=null,lease_until=null;
+  update cp_idrico.settings set lease=null,lease_until=null where singleton;
   if p_error in ('source_structure','ambiguous_calendar','anchor_mismatch','source_incomplete','stale_calendar') or
     (opts.last_success < now()-interval '6 hours' or
       (opts.last_success is null and exists (select 1 from cp_idrico.runs where started < now()-interval '6 hours'))) then
@@ -574,7 +574,7 @@ begin
   update cp_idrico.settings set calendar=p_calendar,signature=p_signature,date_basis=p_date_basis,last_success=now(),
     lease=null,lease_until=null,
     anchor_date=case when anchor_signature=p_signature and anchor_date=p_calendar[1] then null else anchor_date end,
-    anchor_signature=case when anchor_signature=p_signature and anchor_date=p_calendar[1] then null else anchor_signature end;
+    anchor_signature=case when anchor_signature=p_signature and anchor_date=p_calendar[1] then null else anchor_signature end where singleton;
   update cp_idrico.runs set status='ok',finished=now(),
     detail=jsonb_build_object('zones',cardinality(seen),'changes',total_changes,'calendar',p_calendar,'date_basis',p_date_basis)
     where id=p_run;

@@ -5,6 +5,34 @@ begin;
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
+alter table cp_idrico.runs add column if not exists source_request_id bigint;
+
+create or replace function public.cp_idrico_fonte_avvia(p_run uuid) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare req bigint;
+begin
+  if not exists(select 1 from cp_idrico.settings where lease=p_run and lease_until>now()) then return null; end if;
+  select source_request_id into req from cp_idrico.runs where id=p_run and status='running' for update;
+  if not found or req is not null then return req; end if;
+  req := net.http_get(url:='https://www.aicaonline.it/turni-idrici-2/', headers:='{"Accept":"text/html"}'::jsonb,timeout_milliseconds:=15000);
+  update cp_idrico.runs set source_request_id=req where id=p_run;
+  return req;
+end $$;
+
+create or replace function public.cp_idrico_fonte_leggi(p_run uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when h.id is null then null when h.status_code=200 and not coalesce(h.timed_out,false)
+    and length(h.content) between 1 and 2500000
+    and (select coalesce(bool_or(lower(e.value) like '%text/html%'),false) from jsonb_each_text(h.headers) e where lower(e.key)='content-type')
+    then jsonb_build_object('html',h.content) else '{"failed":true}'::jsonb end
+  from cp_idrico.runs r left join net._http_response h on h.id=r.source_request_id
+  where r.id=p_run and r.status='running' and exists(select 1 from cp_idrico.settings where lease=p_run and lease_until>now());
+$$;
+
+revoke all on function public.cp_idrico_fonte_avvia(uuid), public.cp_idrico_fonte_leggi(uuid) from public, anon, authenticated;
+grant execute on function public.cp_idrico_fonte_avvia(uuid), public.cp_idrico_fonte_leggi(uuid) to service_role;
+notify pgrst, 'reload schema';
+
 create table if not exists cp_idrico.cron_dispatch (
   singleton boolean primary key default true check(singleton),
   request_id bigint,
